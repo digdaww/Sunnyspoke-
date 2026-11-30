@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Sunnyspoke — 3D Stylized Kart Adventure</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- ==================== HUD IN-GAME (ANTI-TUMPUK) ==================== -->
+  <div id="hud-top" class="hidden">
+    <div class="hud-left-card">
+      <div id="hud-avatar" class="hud-avatar">🐿️</div>
+      <div class="hud-stat-col">
+        <div class="hud-row">
+          <span id="hud-pos" class="hud-pos">1/5</span>
+          <span id="hud-lap" class="hud-lap">Lap 1/3</span>
+          <span id="hud-flow" class="hud-flow">Flow x1</span>
+        </div>
+        <div class="hud-row">
+          <span id="hud-speed" class="hud-speed">0 km/j</span>
+          <div class="drift-mini-bar" title="Drift & Flow Charge">
+            <div id="hud-drift-fill" class="drift-mini-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-center-box">
+      <div id="hud-timer" class="hud-timer">0:00.0</div>
+      <div id="hud-banner" class="hud-banner">GO!</div>
+    </div>
+
+    <div class="hud-right-tools">
+      <button id="btn-item" class="hud-btn" title="Gunakan Item (E / Ketuk)">
+        <span id="hud-item-icon">🎁</span>
+        <span id="hud-item-label">Kosong</span>
+      </button>
+      <button id="btn-guide-ingame" class="hud-btn icon-only" title="Buku Panduan (H)">?</button>
+      <button id="btn-pause" class="hud-btn icon-only" title="Jeda (Esc)">⏸</button>
+    </div>
+  </div>
+
+  <!-- ==================== KONTROL SENTUH MOBILE ==================== -->
+  <div id="touch-controls" class="hidden">
+    <div class="touch-cluster">
+      <button id="t-left" class="t-btn t-steer" aria-label="Belok Kiri">◀</button>
+      <button id="t-right" class="t-btn t-steer" aria-label="Belok Kanan">▶</button>
+    </div>
+    <div class="touch-cluster">
+      <button id="t-brake" class="t-btn t-brake">Rem</button>
+      <button id="t-drift" class="t-btn t-drift">Drift</button>
+      <button id="t-gas" class="t-btn t-gas">Gas</button>
+    </div>
+  </div>
+
+  <!-- ==================== MENU UTAMA (LAYOUT TERBUKA 3 BAGIAN) ==================== -->
+  <div id="menu-screen" class="lobby-overlay">
+    <!-- Baris Atas -->
+    <header class="lobby-topbar">
+      <div class="player-pills">
+        <span id="ui-level" class="pill mint">Lv. 1 (0/100 EXP)</span>
+        <span id="ui-coins" class="pill gold">🪙 150 Koin</span>
+        <span id="ui-rank" class="pill">🏆 Rookie III</span>
+      </div>
+      <div class="top-actions">
+        <button id="btn-sound-toggle" class="pill-btn" title="Suara & Musik">🔊 Audio: ON</button>
+        <button id="btn-autogas" class="pill-btn">Auto-Gas: ON</button>
+        <button id="btn-open-guide" class="pill-btn circle" title="Buku Panduan (H)">?</button>
+      </div>
+    </header>
+
+    <!-- Konten Utama 3 Kolom: Kiri (Aksi) | Tengah (Turntable 3D Terbuka) | Kanan (Laci Pembalap) -->
+    <main class="lobby-stage">
+      <!-- Sisi Kiri -->
+      <section class="lobby-left">
+        <div class="brand-emblem">
+          <div class="brand-kicker">GHIBLI STYLIZED RACING</div>
+          <h1 class="brand-title">SUNNYSPOKE</h1>
+        </div>
+
+        <!-- Pemilih Sirkuit Progresif -->
+        <div class="track-selector-card">
+          <div class="track-sel-header">
+            <span class="label-sm">SIRKUIT LINTASAN</span>
+            <span id="track-diff-badge" class="diff-badge easy">EASY</span>
+          </div>
+          <div class="track-nav-row">
+            <button id="btn-prev-track" class="nav-arrow" aria-label="Sirkuit Sebelumnya">◀</button>
+            <div class="track-info-mid">
+              <div id="track-name" class="track-title">Whispering Pine Woods</div>
+              <div id="track-sub" class="track-sub">Terbuka Lv. 1 • Boss Lv. 10</div>
+            </div>
+            <button id="btn-next-track" class="nav-arrow" aria-label="Sirkuit Berikutnya">▶</button>
+          </div>
+        </div>
+
+        <!-- Mode Balapan -->
+        <div class="mode-stack">
+          <button id="mode-casual" class="mode-btn active">
+            <div class="mode-btn-title">🌲 Mode Biasa & Boss</div>
+            <div id="casual-desc" class="mode-btn-sub">Kumpulkan Koin & EXP • Boss di Lv. 10, 20, 35</div>
+          </button>
+
+          <button id="mode-rank" class="mode-btn">
+            <div class="mode-btn-title">
+              <span>🏆 Mode Rank</span>
+              <span id="rank-lock-tag" class="lock-pill">🔒 Lv. 5</span>
+            </div>
+            <div id="rank-desc" class="mode-btn-sub">Terkunci • Capai Level 5</div>
+          </button>
+        </div>
+
+        <!-- Detail Meter Rank saat Mode Rank Aktif -->
+        <div id="rank-detail-box" class="rank-mini-panel hidden">
+          <div id="rank-status-text" class="rank-status-line">Rookie III • 0/3 Piston</div>
+          <div class="meter-pair">
+            <div>
+              <div class="meter-lbl"><span>⚡ Turbo Boost</span><span id="turbo-pts-label">0/100</span></div>
+              <div class="meter-bar"><div id="turbo-pts-bar" class="meter-fill"></div></div>
+            </div>
+            <div>
+              <div class="meter-lbl"><span>🛡️ Bumper Shield</span><span id="shield-pts-label">0/100</span></div>
+              <div class="meter-bar"><div id="shield-pts-bar" class="meter-fill shield"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-start-race" class="btn-play-hero">▶ MULAI BALAPAN</button>
+      </section>
+
+      <!-- Tengah Layar: Area Interaksi Putar Panggung 3D -->
+      <section id="turntable-drag-zone" class="lobby-center" title="Geser untuk memutar karakter">
+        <div class="selected-char-badge">
+          <span id="stage-char-name">Pippin</span>
+          <span id="stage-char-kart">Kart Kayu Lentera</span>
+        </div>
+        <div class="drag-hint">↻ Geser untuk memutar</div>
+      </section>
+
+      <!-- Sisi Kanan: Laci Pembalap -->
+      <aside class="racer-drawer">
+        <div class="drawer-header">LACI PEMBALAP</div>
+        <div class="drawer-tabs">
+          <button class="d-tab active" data-tab="standard">Gratis/Koin</button>
+          <button class="d-tab" data-tab="boss">Boss</button>
+          <button class="d-tab" data-tab="event">Event</button>
+        </div>
+        <div id="racer-list" class="racer-list"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- ==================== BUKU PANDUAN (AUTO-PAUSE) ==================== -->
+  <div id="guide-screen" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>📖 Buku Panduan Sunnyspoke</h2>
+        <button id="btn-close-guide-x" class="modal-x">✕</button>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-box">
+          <strong>🎮 Kontrol Laptop & Mobile</strong>
+          <p><b>Laptop:</b> <code>WASD</code> / <code>Panah</code> kemudi, <code>Space</code> / <code>Shift</code> Drift &amp; Hop, <code>E</code> / <code>Enter</code> Item, <code>H</code> Panduan, <code>Esc</code> Pause.<br>
+          <b>Mobile:</b> Tombol kiri-kanan di sudut kiri bawah, <code>Rem</code> / <code>Drift</code> / <code>Gas</code> di sudut kanan bawah, dan ketuk tombol Item di kanan atas.</p>
+        </div>
+        <div class="guide-box">
+          <strong>✨ 3 Mekanik Khas Sunnyspoke</strong>
+          <p><b>1. Flow Chain (x1 → x3):</b> Drift &amp; salip bersih tanpa menyenggol pagar meningkatkan kecepatan dan laju turbo. Menyentuh pagar mereset Flow.<br>
+          <b>2. Crest Hop:</b> Tekan Drift saat melewati jembatan kayu/gundukan untuk lompatan kecil &amp; Crest Boost.<br>
+          <b>3. Item Deflect:</b> Aktifkan Shield tepat 0,5 detik sebelum roket mengenai kart untuk menangkis + dorongan turbo.</p>
+        </div>
+        <div class="guide-box">
+          <strong>🗺️ 4 Dunia &amp; Pembatas Tema</strong>
+          <p>Lintasan dikelilingi pagar pembatas bertema (tanpa off-road nyangkut). Terbuka bertahap: <b>Pine Woods (Lv.1)</b> → <b>Amber Coast (Lv.15)</b> → <b>Harbour Town (Lv.25)</b> → <b>Cinderforge Caldera (Lv.35)</b>.</p>
+        </div>
+        <div class="guide-box">
+          <strong>🏆 Mode Rank (Lv.5) &amp; Boss (Lv.10, 20, 35)</strong>
+          <p>Naikkan Rank dari <i>Rookie</i> hingga <i>Apex Legend</i> dengan sistem Piston, <b>Turbo Boost</b> (+1 Piston di 100 poin), dan <b>Bumper Shield</b> (tahan -1 Piston di 100 poin). Kalahkan Boss di Lv. 10, 20, dan 35 untuk membuka karakter Boss!</p>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="btn-close-guide" class="btn-action">Mengerti &amp; Lanjut</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL PAUSE ==================== -->
+  <div id="pause-screen" class="modal-overlay hidden">
+    <div class="modal-card compact">
+      <h2>⏸ Balapan Dijeda</h2>
+      <p class="muted-txt">Progres balapan aman. Pilih langkah berikutnya:</p>
+      <div class="modal-foot">
+        <button id="btn-resume" class="btn-action">▶ Lanjutkan</button>
+        <button id="btn-quit-lobby" class="btn-sec">Kembali ke Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL HASIL BALAPAN ==================== -->
+  <div id="finish-screen" class="modal-overlay hidden">
+    <div class="modal-card">
+      <h2 id="finish-title">🏁 Garis Finish!</h2>
+      <p id="finish-reward-text" class="reward-banner"></p>
+      <table class="result-table">
+        <thead>
+          <tr><th>Pos</th><th>Pembalap</th><th>Kart</th><th>Waktu</th></tr>
+        </thead>
+        <tbody id="finish-tbody"></tbody>
+      </table>
+      <div class="modal-foot">
+        <button id="btn-race-again" class="btn-action">↻ Balapan Lagi</button>
+        <button id="btn-back-lobby" class="btn-sec">Ke Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
